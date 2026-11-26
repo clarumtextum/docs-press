@@ -1,0 +1,308 @@
+/* コメントの印とパネル。.vitepress/theme/comments/review-comments.ts が付ける印と、出力する要素に効く */
+
+/* 文字の色も決めて、ダークモードでも読めるようにする */
+::highlight(review-comment) {
+  background-color: #bfe3ff;
+  color: #1b1b1f;
+}
+
+::highlight(review-comment-active) {
+  background-color: #6cbcff;
+  color: #1b1b1f;
+}
+
+.review-comments-selection-button {
+  position: fixed;
+  z-index: var(--vp-z-index-local-nav);
+  padding: 6px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background-color: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.review-comments-selection-button:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+.review-comments-panel {
+  position: fixed;
+  top: var(--vp-nav-height);
+  right: 0;
+  bottom: 0;
+  z-index: var(--vp-z-index-local-nav);
+  overflow-y: auto;
+  width: 360px;
+  max-width: 100vw;
+  padding: 16px;
+  border-left: 1px solid var(--vp-c-divider);
+  background-color: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  font-size: 14px;
+}
+
+.review-comments-title-row,
+.review-comments-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-comments-download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+}
+
+.review-comments-button {
+  padding: 2px 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  color: var(--vp-c-text-1);
+  font-size: 12px;
+}
+
+.review-comments-button:hover:not(:disabled) {
+  background-color: var(--vp-c-default-soft);
+}
+
+.review-comments-button:disabled {
+  opacity: 0.4;
+}
+
+.review-comments-button-primary {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.review-comments-error {
+  margin-top: 12px;
+  color: var(--vp-c-danger-1);
+}
+
+.review-comments-form {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--vp-c-brand-1);
+  border-radius: 8px;
+}
+
+.review-comments-input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background-color: var(--vp-c-bg);
+  resize: vertical;
+}
+
+.review-comments-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.review-comments-empty {
+  margin-top: 16px;
+  color: var(--vp-c-text-2);
+}
+
+.review-comments-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-comments-item {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.review-comments-item-active {
+  border-color: var(--vp-c-brand-1);
+}
+
+.review-comments-quote-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.review-comments-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-left: 8px;
+  border-left: 3px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.review-comments-missing {
+  margin-top: 4px;
+  color: var(--vp-c-warning-1);
+  font-size: 12px;
+}
+
+.review-comments-body {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.review-comments-meta {
+  margin-top: 8px;
+  color: var(--vp-c-text-3);
+  font-size: 12px;
+}
+
+.review-comments-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.review-comments-tab {
+  padding: 4px 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--vp-c-text-2);
+  font-weight: 600;
+}
+
+.review-comments-tab:hover {
+  color: var(--vp-c-text-1);
+}
+
+.review-comments-tab-active {
+  border-bottom-color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-1);
+}
+
+/* 「全ページ」のタブの、ページの一覧 */
+.review-comments-page {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.review-comments-page:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+.review-comments-page-current {
+  border-color: var(--vp-c-brand-1);
+}
+
+.review-comments-page-name {
+  min-width: 0;
+}
+
+.review-comments-page-title {
+  color: var(--vp-c-text-1);
+}
+
+/* パスは表示名より目立たせない。長いパスは途中で折り返す */
+.review-comments-page-path {
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+/*
+ * コメントの数の印。左下にしっぽのある吹き出しの形にし、数字を中に出す。
+ * パネルのページの一覧、ヘッダーのボタン、サイドバーで同じ形にする。
+ *
+ * 形は吹き出しの SVG（30×20、左の 4px がしっぽ）を border-image で 9 分割して貼る。
+ * 角としっぽ（上下 8px、左 12px、右 8px）は形を保ち、真ん中だけが数字の幅に合わせて伸びるので、何桁でも崩れない。
+ * SVG の中では CSS の変数を使えないので、色は標準テーマの --vp-c-brand-soft（塗り）と --vp-c-brand-1（枠線）の値を
+ * ライトとダークのそれぞれで書く。標準テーマの色を変えたら、ここも合わせる。
+ * フォルダ（中のページの合計）は、ページの数と見分けられるよう枠線だけの吹き出しにする。
+ */
+:root {
+  --review-comments-bubble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z' fill='rgba(100, 108, 255, 0.14)'/%3E%3C/svg%3E");
+  --review-comments-bubble-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3CclipPath id='c'%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z'/%3E%3C/clipPath%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z' fill='none' stroke='%233451b2' stroke-width='2' clip-path='url(%23c)'/%3E%3C/svg%3E");
+}
+
+.dark {
+  --review-comments-bubble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z' fill='rgba(100, 108, 255, 0.16)'/%3E%3C/svg%3E");
+  --review-comments-bubble-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3CclipPath id='c'%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z'/%3E%3C/clipPath%3E%3Cpath d='M12 0H22A8 8 0 0 1 30 8V12A8 8 0 0 1 22 20H1Q4 18 4 14V8A8 8 0 0 1 12 0Z' fill='none' stroke='%23a8b1ff' stroke-width='2' clip-path='url(%23c)'/%3E%3C/svg%3E");
+}
+
+.review-comments-page-count,
+.review-comments-badge,
+.VPSidebar .text[data-review-comment-count]::after {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 20px;
+  /* 左はしっぽの分だけ広くして、数字を吹き出しの胴の真ん中に置く */
+  padding: 0 6px 0 10px;
+  border: 0 solid transparent;
+  border-image: var(--review-comments-bubble) 8 8 8 12 fill / 8px 8px 8px 12px;
+  color: var(--vp-c-brand-1);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* サイドバーの項目の横の数（.vitepress/theme/comments/sidebar-comment-counts.ts が付ける属性） */
+.VPSidebar .text[data-review-comment-count]::after {
+  content: attr(data-review-comment-count);
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: 2px;
+}
+
+.VPSidebar .text[data-review-comment-group]::after {
+  border-image-source: var(--review-comments-bubble-outline);
+}
+
+/* ヘッダーの、サイト全体の数のボタン（.vitepress/theme/comments/review-comments-header-button.ts） */
+.review-comments-header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--vp-nav-height);
+  margin-left: 12px;
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+
+.review-comments-header-button:hover,
+.review-comments-header-button-active {
+  color: var(--vp-c-brand-1);
+}
+
+/* 狭い画面ではヘッダーの幅が足りないので、数だけにする */
+@media (max-width: 639px) {
+  .review-comments-header-label {
+    display: none;
+  }
+}

@@ -1,0 +1,39 @@
+/* 図（Mermaid と D2）の表示。.vitepress/theme/diagrams/diagram-component.ts が出力する要素に効く */
+
+.diagram {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+/* 広い図は本文の幅まで縮める */
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram-rendering {
+  color: var(--vp-c-text-3);
+  font-size: 14px;
+}
+
+.diagram-error {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: var(--vp-c-danger-soft);
+}
+
+.diagram-error-message {
+  margin: 0;
+  color: var(--vp-c-danger-1);
+  white-space: pre-wrap;
+  /* メッセージの中の「-->」などが、本文のフォント（Inter）の合字で矢印に変わらないようにする */
+  font-feature-settings: "calt" 0;
+}
+
+.diagram-error-source {
+  margin: 8px 0 0;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+}

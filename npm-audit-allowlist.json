@@ -1,0 +1,68 @@
+[
+  {
+    "id": "GHSA-67mh-4wv8-2f99",
+    "package": "esbuild",
+    "title": "esbuild enables any website to send any requests to the development server and read the response",
+    "reason": "原因は esbuild 自身の開発サーバー（serve）が返すヘッダー。docs-press は esbuild を Vite 経由の変換に使うだけで serve を起動しないので、突かれることはない。vite（vitepress 1.6.4 が使う 5.4 系）が依存する版で、修正版（0.25.0 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-3g3m-2fjr-6pw4",
+    "package": "glob",
+    "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+    "reason": "signal で中断した後も走査が続く問題で、signal を渡す呼び出しでだけ起きる。glob を使うのは vitepress-sidebar だけで、signal を渡していないので再現しない。vitepress-sidebar が glob 13 系に依存するため、修正版（14.0.2 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-g3hv-75wg-m249",
+    "package": "minimatch",
+    "title": "minimatch has potential denial of service via globparts amplification",
+    "reason": "攻撃者が指定したパターンで CPU とメモリを消費させる問題。minimatch を使う glob、eslint、typescript-eslint に渡るパターンは、固定の値かこのリポジトリの設定で、外部の入力を渡さないので突かれることはない。これらが minimatch 10 系に依存するため、修正版（11.0.1 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-rq7h-c2jc-7f22",
+    "package": "vite",
+    "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+    "reason": "Vite の開発サーバーの問題で、公開のビルドと preview では起きない。悪用には、documents からの URL がコンテナの中の絶対パスと一致するファイル（documents/etc/hostname など）の import が要るので、そうしたファイルを documents に置かない限り再現しない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版（6.4.4 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-9jrq-w75r-8gcw",
+    "package": "vite",
+    "title": "Vite: Cross origin script execution through Vite custom middleware",
+    "reason": "Vite の開発サーバーの問題で、公開のビルドと preview では起きない。悪用には変換後の HTML にインラインのモジュールスクリプトが要るが、VitePress の開発サーバーの HTML は src 付きのスクリプトだけなので再現しない（docker_run.sh dev で advisory の URL を試して確かめた）。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版（6.4.4 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-4w7w-66w2-5vf9",
+    "package": "vite",
+    "title": "Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling",
+    "reason": "Vite の開発サーバーの問題で、公開のビルドと preview では起きない。読み出せるのは source map として解釈できる .map だけで、コンテナから見える .map は npm パッケージとそこから生成したものなので、秘密を含む .map をリポジトリに置かない限り、突かれても漏れる情報はない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版（6.4.2 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-v6wh-96g9-6wx3",
+    "package": "vite",
+    "title": "launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows",
+    "reason": "Vite の開発サーバーに同梱された launch-editor（ブラウザからエディタを開く機能）の問題で、悪用には Windows の UNC パスと NTLM が要る。開発サーバーは Linux のコンテナで動くので再現しない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  },
+  {
+    "id": "GHSA-fx2h-pf6j-xcff",
+    "package": "vite",
+    "title": "vite: `server.fs.deny` bypass on Windows alternate paths",
+    "reason": "Vite の開発サーバーの問題で、悪用にはファイルが NTFS 上にあること（代替データストリーム）か、Windows の 8.3 短縮名が要る。Linux のファイルシステムでは .env::$DATA は別のファイル名として扱われ、ファイルがないエラーになるので再現しない（docker_run.sh dev で試して確かめた）。リポジトリを NTFS 上に置いて Docker Desktop でマウントする場合は確かめていない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  },
+  {
+    "id": "GHSA-698v-4r3x-3vcv",
+    "package": "vite",
+    "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+    "reason": "Vite の開発サーバーに同梱された launch-editor の問題で、悪用には Windows のコマンドライン処理が要る。開発サーバーは Linux のコンテナで動くので再現しない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  },
+  {
+    "id": "GHSA-r825-w8mm-5pxw",
+    "package": "vite",
+    "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+    "reason": "Vite の開発サーバーに同梱された launch-editor の問題で、悪用にはファイル名をフラグと解釈するエディタの起動が要る。開発サーバーを動かすコンテナにはエディタが入っておらず起動できないので、突かれることはない（docker_run.sh dev で /__open-in-editor を試し、開けないことを確かめた）。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  },
+  {
+    "id": "GHSA-587h-7wmj-h5pm",
+    "package": "vite",
+    "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+    "reason": "Vite の開発サーバーに同梱された launch-editor の問題で、Windows でだけ起きる。開発サーバーは Linux のコンテナで動くので再現しない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  }
+]
