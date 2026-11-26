@@ -1,0 +1,2 @@
+documents/samples/source-file-link/index.md の確認用のファイル。
+名前に日本語と空白を含むファイルへのリンクが、URL のパスとしてエンコードされて開けることを確かめるために置いている。

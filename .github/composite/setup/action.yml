@@ -1,0 +1,20 @@
+# docs-press の実行環境を用意する composite action（複数の step をまとめた部品）。
+# 導入先が docs-press の実行環境（Node（Node.js）など）を知らなくて済むように、部品にしている。
+# 実行環境の版を変えても、導入先は submodule の版を上げるだけでよい。
+#
+# 使い方（checkout と docs-press の取得の後に実行する）:
+#   - uses: ./docs-press/.github/composite/setup
+name: Set up docs-press
+description: docs-press の実行環境を用意する
+
+runs:
+  using: composite
+  steps:
+    # 版は docker/Dockerfile の Node と同じにする。
+    # npm ci は node_modules を毎回作り直すので、ダウンロードしたパッケージ（~/.npm）をキャッシュする。
+    # cache-dependency-path はカレントディレクトリ（リポジトリのルート）からのパス。「..」は使えない（actions/glob の制限）
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: docs-press/package-lock.json

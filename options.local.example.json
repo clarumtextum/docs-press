@@ -1,0 +1,7 @@
+{
+  "documents_directory": "documents",
+  "web_publisher": {
+    "type": "local",
+    "local": { "output_directory": "documents/_publish_docs_press" }
+  }
+}

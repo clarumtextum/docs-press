@@ -1,0 +1,148 @@
+/*
+ * 標準テーマのレイアウトの調整。
+ * VitePress の部品の CSS は scoped（[data-v-…] の属性セレクターが付く）なので、親のクラスを足して詳細度を上げて上書きする。
+ */
+
+/*
+ * ページ全体：縦のスクロールバーの領域を、スクロールバーが出ないページでも常に空けておく。
+ * 標準テーマは幅 1440px 以上で、左のファイル一覧の幅と余白を画面の幅から計算する（position: fixed なので、
+ * 画面の幅はスクロールバーを除いた幅）。本文が画面に収まるページと収まらないページを行き来すると、
+ * スクロールバーの幅の半分だけファイル一覧や本文が左右にずれるので、それを防ぐ。
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+/*
+ * 本文の幅：中央の本文を、標準より広く表示する。
+ * 標準テーマは、右の目次があるページの本文（.content-container）を最大 688px にしている。この上限をなくし、
+ * 左のファイル一覧と右の目次を除いた幅いっぱいに本文を広げる（幅 1280px 以上では、本文の最小幅は 640px）。
+ */
+.VPContent > .VPDoc.has-aside .content > .content-container {
+  max-width: none;
+}
+
+/*
+ * ページ全体の最大幅：標準の 1440px を 1680px に広げる。広い画面で、左右の余白の代わりに本文を広げるため。
+ * 標準テーマは幅 1440px 以上で、ファイル一覧やヘッダーの位置を「(100vw - 最大幅) / 2」で計算する。
+ * 最大幅を 1680px の固定にすると、幅 1440〜1679px でこの値が負になって配置が崩れるので、画面の幅を上限にする。
+ * 幅 1440px 未満では、標準テーマはこの値を配置に使わない（ヘッダーの最大幅などだけ）ので、標準のままにする。
+ */
+@media (min-width: 1440px) {
+  :root {
+    --vp-layout-max-width: min(100vw, 1680px);
+  }
+}
+
+/*
+ * ヘッダー：項目（.menu）を左に、検索ボックス（.search）を右に置く。
+ * 標準では検索ボックスが左にあり、flex-grow で項目を右に押している。並びは order で変え、伸びる側を項目にする。
+ * 幅 768px 未満では項目はメニューにまとまり（.menu は表示しない）、検索はアイコンになるので、変えない。
+ */
+@media (min-width: 768px) {
+  .VPNavBar .content-body > .menu {
+    order: -1;
+    flex-grow: 1;
+    padding-left: 24px;
+  }
+
+  .VPNavBar .content-body > .search {
+    flex-grow: 0;
+    padding-left: 0;
+    padding-right: 8px;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPNavBar .content-body > .menu {
+    padding-left: 32px;
+  }
+}
+
+/*
+ * ページの下（前と次のページへのリンク）：本文が短いときも、画面の下の方に出す。
+ * 全体（.Layout）は縦の flex で画面の高さ以上になり、本文の領域（.VPContent）が残りの高さを埋める。
+ * その下の要素を縦の flex でつないで高さを伝え、本文（.main）を伸ばして、ページの下を一番下に寄せる。
+ */
+.VPContent:has(> .VPDoc) {
+  display: flex;
+  flex-direction: column;
+}
+
+.VPContent > .VPDoc {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+/* 幅 1280px 以上では横の flex（本文と右の目次）なので、その場合も本文が高さいっぱいに伸びる */
+.VPContent > .VPDoc > .container {
+  display: flex;
+  flex-grow: 1;
+}
+
+.VPDoc > .container > .content {
+  display: flex;
+  flex-direction: column;
+}
+
+.VPDoc .content > .content-container {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  width: 100%;
+}
+
+.VPDoc .content-container > .main {
+  flex-grow: 1;
+}
+
+/*
+ * ページの下（前と次のページへのリンク）：本文が長いときも、画面の下に貼り付けて常に出す。
+ * 貼り付けるのはリンクの親（.VPDocFooter）。position: sticky は親の箱の中でしか効かないので、
+ * 本文の領域（.content-container）を親に持つ .VPDocFooter に付ける（.prev-next に付けても動かない）。
+ * 本文に重なるので、背景を付け、カード（2 行、高さ約 70px）を 1 行の帯に縮める。
+ * 幅 768px 未満は画面が狭く、本文が隠れる割合が大きいので、標準のまま（本文の最後にだけ出す）にする。
+ */
+@media (min-width: 768px) {
+  .VPDoc .VPDocFooter {
+    position: sticky;
+    bottom: 0;
+    /* 図（SVG）などの本文の要素より手前に出す */
+    z-index: 1;
+    padding-bottom: 24px;
+    background-color: var(--vp-c-bg);
+  }
+
+  .VPDoc .VPDocFooter .prev-next {
+    padding-top: 12px;
+  }
+
+  /* 1 行でも目立つよう、高さは約 50px にする（上下の余白 14px + 行の高さ 20px + 枠線） */
+  .VPDoc .VPDocFooter .pager-link {
+    padding: 14px 16px;
+  }
+
+  /* 「Previous page」「Next page」と、ページのタイトルを 1 行に並べる */
+  .VPDoc .VPDocFooter .pager-link .desc,
+  .VPDoc .VPDocFooter .pager-link .title {
+    display: inline;
+  }
+
+  .VPDoc .VPDocFooter .pager-link .desc {
+    margin-right: 8px;
+  }
+
+  /*
+   * 標準テーマは本文の下に 128px の余白を持つ（幅 768〜959px は .VPDoc、960px 以上は .content の padding-bottom）。
+   * 余白があると、スクロールしている間は画面の一番下に貼り付き、本文の最後では余白の分だけ上の本来の位置に戻るので、
+   * スクロールに合わせてリンクが動いて見える。ページの下があるページでは余白をなくし、本来の位置も画面の一番下にする。
+   */
+  .VPContent > .VPDoc:has(.VPDocFooter) {
+    padding-bottom: 0;
+  }
+
+  .VPDoc > .container > .content:has(.VPDocFooter) {
+    padding-bottom: 0;
+  }
+}

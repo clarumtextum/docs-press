@@ -1,0 +1,9 @@
+# サイトの設定。書き方は README の「サイトの設定」を参照
+navigation:
+  items:
+    - path: docs_press_readme.md
+      text: README
+    - path: design
+    - path: samples
+outline:
+  deepest_heading_level: 5

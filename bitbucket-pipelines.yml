@@ -1,0 +1,113 @@
+# docs-press で documents を公開する Pipeline。
+# 公開の step の構成（コマンドと引数の種類）は、docs-press を導入したプロジェクトの bitbucket-pipelines.yml と同一にする。
+# そのため、導入先と同じ ./docs-press/... のパスで実行できるよう、docs-press/ にシンボリックリンクを置いている。
+# --documents-directory、--s3-prefix、includePaths の値は、プロジェクトごとに決める。
+# 公開先の環境と認証情報は、Repository variables の DOCS_PRESS_* で渡す（README の「S3 + CloudFront への公開」）。
+# 検査の step（lint、テスト、依存パッケージの検査）は docs-press 自身のためのもので、導入先には置かない。
+definitions:
+  caches:
+    # npm ci は node_modules を毎回作り直すので、node_modules ではなく、ダウンロードしたパッケージ（~/.npm）をキャッシュする
+    npm: ~/.npm
+
+  steps:
+    # ESLint と型チェック（tsc --noEmit）。docker_run.sh lint と同じ。版は docker/Dockerfile の Node（Node.js）と同じにする
+    - step: &lint
+        name: Lint
+        image: node:24-slim
+        caches:
+          - npm
+        script:
+          - npm ci --no-audit --no-fund
+          - npm run lint:eslint
+          - npm run lint:types
+
+    # テスト（tests/ の *.test.ts）。docker_run.sh test と同じ。Node（Node.js）に組み込みの node:test で書いている
+    - step: &test
+        name: Test
+        image: node:24-slim
+        caches:
+          - npm
+        script:
+          - npm ci --no-audit --no-fund
+          - npm test
+
+    # 依存パッケージの検査。docker_run.sh audit と同じ。
+    # npm audit signatures は、入れたパッケージのレジストリの署名と provenance（どこでビルドされたかの証明）を確かめる。
+    # npm audit は、重要度を問わず、npm-audit-allowlist.json の例外にない指摘があれば失敗する（README の「依存パッケージの検査」）。
+    # npm audit は指摘があると終了コードが 0 でないので、終了コードは捨て、成否は npm-audit-check.ts が結果の JSON で判定する
+    # （npm audit 自体の失敗も、結果が error の JSON か空になるので、npm-audit-check.ts が失敗にする）
+    - step: &audit
+        name: Audit
+        image: node:24-slim
+        caches:
+          - npm
+        script:
+          - npm ci --no-audit --no-fund
+          - npm audit signatures
+          - (npm audit --json || true) | ./npm-audit-check.ts --allowlist npm-audit-allowlist.json
+
+    # 公開の step の共通部分（master とプレビューで条件がずれないようにする）。
+    # name と script は、配置先（--s3-prefix）が step を見て分かるように、各パイプラインに書く。
+    # image は slim ではないもの（submodule の取得に git を使うため）
+    - step: &docs-press-publish-step-common
+        name: Publish documents
+        image: node:24
+        caches:
+          - npm
+        # IAM ロールで認証する場合に、OIDC のトークン（BITBUCKET_STEP_OIDC_TOKEN）を発行する。アクセスキーで認証する場合は不要
+        oidc: true
+        # 公開結果に関係するファイルが変わったときだけ実行する（変わっていなければ step を skip する）。
+        # PR（Pull Request）のパイプラインでは、マージ先のブランチとの差分で判定される
+        condition:
+          changesets:
+            includePaths:
+              # 公開するフォルダ（--documents-directory と揃える）
+              - "documents/**"
+              # docs-press 自身。ツールが変わると、ドキュメントが同じでも公開結果が変わるため。
+              # 導入先では、submodule の参照（"docs-press"）がこの役割になる
+              - "src/**"
+              - ".vitepress/**"
+              - "bitbucket-pipelines-options.ts"
+              - "publish.sh"
+              - "package.json"
+              - "package-lock.json"
+
+pipelines:
+  default:
+    - parallel:
+        - step: *lint
+        - step: *test
+        - step: *audit
+  branches:
+    master:
+      # Audit が失敗すると公開しない。新しい advisory が出たら、直すか例外に入れるまで公開が止まる
+      - parallel:
+          - step: *lint
+          - step: *test
+          - step: *audit
+      - step:
+          <<: *docs-press-publish-step-common
+          script:
+            - git submodule update --init
+            - |
+              ./docs-press/bitbucket-pipelines-options.ts \
+                --documents-directory 'documents' \
+                --s3-prefix 'docs/press/main' \
+                | ./docs-press/publish.sh
+
+  # PR ごとのプレビュー。下書き（draft）の PR でも実行されるので、レビュー依頼の前のセルフチェックに使える。
+  # lint、テスト、依存パッケージの検査は、同じ push で default のパイプラインが実行するので、ここでは実行しない。
+  pull-requests:
+    '**':
+      - step:
+          <<: *docs-press-publish-step-common
+          name: Publish preview documents
+          script:
+            - git submodule update --init
+            # docs/press/main と兄弟の位置に置く。docs/press/main の下に置くと、master の公開で古いファイルとして削除される。
+            # ${BITBUCKET_PR_ID:?} は、PR 以外のパイプラインで使われて値が空のときに止めるため
+            - |
+              ./docs-press/bitbucket-pipelines-options.ts \
+                --documents-directory 'documents' \
+                --s3-prefix "docs/press/preview/pr-${BITBUCKET_PR_ID:?}" \
+                | ./docs-press/publish.sh

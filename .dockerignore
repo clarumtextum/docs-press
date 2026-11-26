@@ -1,0 +1,5 @@
+# docker build に渡すのは package.json と package-lock.json と .npmrc だけ
+*
+!package.json
+!package-lock.json
+!.npmrc

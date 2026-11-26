@@ -1,0 +1,179 @@
+# docs-press の検査と、documents の公開。bitbucket-pipelines.yml と同じ流れにする。
+# 公開の job（changes、publish、publish-preview）の構成は、docs-press を導入したプロジェクトのワークフローと同一にする。
+# そのため、導入先と同じ ./docs-press/... のパスで実行できるよう、docs-press/ にシンボリックリンクを置いている。
+# --documents-directory、--s3-prefix、has-changes.sh に渡すパスの値は、プロジェクトごとに決める。
+# 公開先の環境と認証情報は、リポジトリの Variables と Secrets の DOCS_PRESS_* で渡す（README の「S3 + CloudFront への公開」）。
+# 検査の job（lint、test、audit）は docs-press 自身のためのもので、導入先には置かない。
+name: CI
+
+on:
+  push:
+  # PR（Pull Request）ごとのプレビュー。下書き（draft）の PR でも実行されるので、レビュー依頼の前のセルフチェックに使える
+  pull_request:
+
+# GITHUB_TOKEN には、checkout に要る読み取りだけを許す。OIDC のトークンの発行（id-token: write）は、公開の job にだけ許す
+permissions:
+  contents: read
+
+jobs:
+  # ESLint と型チェック（tsc --noEmit）。docker_run.sh lint と同じ。
+  # 検査は push でだけ実行する。PR のブランチへの push でも実行されるので、pull_request では実行しない
+  lint:
+    name: Lint
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # アクションの版（SHA）は、アンカー（&checkout-action）でこのファイルの checkout に共通にする
+      - &checkout-step
+        uses: &checkout-action actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &setup-step
+        uses: ./docs-press/.github/composite/setup
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint:eslint
+      - run: npm run lint:types
+
+  # テスト（tests/ の *.test.ts）。docker_run.sh test と同じ。Node（Node.js）に組み込みの node:test で書いている
+  test:
+    name: Test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout-step
+      - *setup-step
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  # 依存パッケージの検査。docker_run.sh audit と同じ。
+  # npm audit signatures は、入れたパッケージのレジストリの署名と provenance（どこでビルドされたかの証明）を確かめる。
+  # npm audit は、重要度を問わず、npm-audit-allowlist.json の例外にない指摘があれば失敗する（README の「依存パッケージの検査」）。
+  # npm audit は指摘があると終了コードが 0 でないので、終了コードは捨て、成否は npm-audit-check.ts が結果の JSON で判定する
+  # （npm audit 自体の失敗も、結果が error の JSON か空になるので、npm-audit-check.ts が失敗にする）
+  audit:
+    name: Audit
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout-step
+      - *setup-step
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit signatures
+      - run: (npm audit --json || true) | ./npm-audit-check.ts --allowlist npm-audit-allowlist.json
+
+  # 公開結果に関係するファイルが変わったかを調べる（bitbucket-pipelines.yml の changesets に当たる）。
+  # フォークからの PR では Secrets と OIDC のトークンを使えず公開できないので、同じリポジトリのブランチからの PR だけにする
+  changes:
+    name: Detect changes
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.detect.outputs.publish }}
+    steps:
+      # 比較元のコミットも要るので、履歴をすべて取得する
+      - uses: *checkout-action
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # docs-press を取得する。docs-press 自身には submodule がないので、ここでは何もしない。
+      # DOCS_PRESS_SSH_KEY は、docs-press が非公開リポジトリの場合のデプロイキー。
+      # 接続先の鍵を初回に受け入れる（accept-new）が、取得する内容は submodule の参照するコミットの SHA で検証される
+      - &fetch-docs-press-step
+        name: Fetch docs-press
+        env:
+          DOCS_PRESS_SSH_KEY: ${{ secrets.DOCS_PRESS_SSH_KEY }}
+        run: |
+          if [ -n "$DOCS_PRESS_SSH_KEY" ]; then
+            key_file="$RUNNER_TEMP/docs-press-ssh-key"
+            (umask 077; printf '%s\n' "$DOCS_PRESS_SSH_KEY" > "$key_file")
+            export GIT_SSH_COMMAND="ssh -i $key_file -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          fi
+          git submodule update --init
+      # 比較元は、master への push ならこの push の前のコミット、PR ならマージコミットの親（マージ先の側）。
+      # 対象は、公開するフォルダ（documents-directory と揃える）と、docs-press 自身（ツールが変わると、ドキュメントが同じでも公開結果が変わるため）。
+      # 導入先では、submodule の参照（docs-press）が docs-press 自身の役割になる。
+      # publish への代入を分けるのは、echo の引数に書くと has-changes.sh の失敗で止まらないため
+      - id: detect
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: |
+          publish="$(./docs-press/has-changes.sh "$BASE" \
+            documents \
+            src \
+            .vitepress \
+            .github/composite \
+            github-actions-options.ts \
+            publish.sh \
+            package.json \
+            package-lock.json)"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  # 検査が失敗すると公開しない。新しい advisory が出たら、直すか例外に入れるまで公開が止まる
+  publish:
+    name: Publish documents
+    needs: [lint, test, audit, changes]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    # IAM ロールで認証する場合に、OIDC のトークンを発行する。アクセスキーで認証する場合は不要
+    permissions: &publish-permissions
+      contents: read
+      id-token: write
+      # 公開したページの URL を、コミットのステータスに書き込む（PR の画面のチェックの一覧から開けるようにする）
+      statuses: write
+    # 同じブランチの公開が並ぶと、後から始まった公開を古い公開が上書きしうるので、1 つずつ実行する。
+    # 実行中の公開は途中で止めない（S3 に途中までアップロードした状態で残さないため）
+    concurrency: &publish-concurrency
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout-step
+      - *fetch-docs-press-step
+      - *setup-step
+      - name: Publish
+        # shell を明示すると pipefail で実行されるので、github-actions-options.ts の失敗でも止まる（書かないと pipefail が付かない）
+        shell: bash
+        # Variables と Secrets は環境変数にならないので、使うものだけをこの step に渡す（ほかの step や job から読めないようにする）。
+        # プレビューの step も、アンカー（&publish-environment）で同じ一覧を使う
+        env: &publish-environment
+          DOCS_PRESS_S3_BUCKET: ${{ vars.DOCS_PRESS_S3_BUCKET }}
+          DOCS_PRESS_AWS_REGION: ${{ vars.DOCS_PRESS_AWS_REGION }}
+          DOCS_PRESS_AWS_ROLE_ARN: ${{ vars.DOCS_PRESS_AWS_ROLE_ARN }}
+          DOCS_PRESS_AWS_ACCESS_KEY_ID: ${{ secrets.DOCS_PRESS_AWS_ACCESS_KEY_ID }}
+          DOCS_PRESS_AWS_SECRET_ACCESS_KEY: ${{ secrets.DOCS_PRESS_AWS_SECRET_ACCESS_KEY }}
+          DOCS_PRESS_CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.DOCS_PRESS_CLOUDFRONT_DISTRIBUTION_ID }}
+          DOCS_PRESS_BASE_URL: ${{ vars.DOCS_PRESS_BASE_URL }}
+          # job ごとに発行され、job の終わりに無効になるトークン。permissions で許したことだけができる
+          DOCS_PRESS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./docs-press/github-actions-options.ts \
+            --documents-directory 'documents' \
+            --s3-prefix 'docs/press/from_github/main' \
+            | ./docs-press/publish.sh
+
+  # PR ごとのプレビュー。検査の結果は待たない（bitbucket-pipelines.yml と同じ）
+  publish-preview:
+    name: Publish preview documents
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions: *publish-permissions
+    concurrency: *publish-concurrency
+    # step の env は publish と同じ一覧なので、PR の番号は job の env で渡す
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - *checkout-step
+      - *fetch-docs-press-step
+      - *setup-step
+      - name: Publish
+        shell: bash
+        env: *publish-environment
+        # docs/press/from_github/main と兄弟の位置に置く。docs/press/from_github/main の下に置くと、master の公開で古いファイルとして削除される。
+        # PR の番号は、式（${{ }}）を run に直接書かず env で渡す。${PR_NUMBER:?} は、値が空のときに止めるため
+        run: |
+          ./docs-press/github-actions-options.ts \
+            --documents-directory 'documents' \
+            --s3-prefix "docs/press/from_github/preview/pr-${PR_NUMBER:?}" \
+            | ./docs-press/publish.sh
