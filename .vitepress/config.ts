@@ -3,6 +3,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
+import { ATTRS_OPTIONS } from '../src/markdown/attrs-options.ts';
 import { diagramFencePlugin } from '../src/markdown/diagram-fence-plugin.ts';
 import { escapeVueTemplatePlugin } from '../src/markdown/escape-vue-template-plugin.ts';
 import { sourceFileLinkPlugin } from '../src/markdown/source-file-link-plugin.ts';
@@ -32,6 +33,8 @@ export default defineConfig({
   srcDir: WORK_DOCUMENTS_DIRECTORY,
   outDir: WORK_OUTPUT_DIRECTORY,
   markdown: {
+    // 行の末尾の {...} を HTML の属性として読ませず、書いたとおりの文字として出す
+    attrs: ATTRS_OPTIONS,
     config: (markdown) => {
       // ```mermaid と ```d2 を、ブラウザで図を描画するコンポーネント（.vitepress/theme/）に置き換える
       markdown.use(diagramFencePlugin);
