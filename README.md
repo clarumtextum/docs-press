@@ -630,6 +630,7 @@ outline:
 - `dev` は公開するフォルダの変更を作業フォルダに反映し続ける。サイトの構成が変わったとき（ページの追加・削除、`title`・`order`・`_settings.yaml` の変更など）は、開発サーバーを作り直す。
 - `dev` の開発サーバーが配信するファイルは、作業フォルダ、`.vitepress/`、`src/`、`node_modules/` の中に限る（`src/site/restrict-served-files-plugin.ts`）。VitePress の既定では導入先のリポジトリのルート全体を配信でき、認証情報を含みうる options の JSON や `.git/` も読めてしまうため。
 - md の ```` ```mermaid ```` と ```` ```d2 ```` のコードブロックは、`src/markdown/diagram-fence-plugin.ts`（markdown-it のプラグイン）が Vue のコンポーネントに置き換え、ブラウザで図にする（`.vitepress/theme/diagrams/`）。Mermaid と D2.js は大きいので、図を含むページを開いたときに初めて読み込む。どちらも配布されている 1 ファイル版を、加工せずに出力の `assets/` に置く（Vite でまとめ直すと、ビルドが 40 秒ほど延びるため）。
+- URL の `#` が指す見出しを開いたとき、上の図や画像が後から描画されて見出しが下に押し出されないよう、本文の高さが変わるたびに見出しへスクロールし直す（`.vitepress/theme/anchor-scroll/`）。利用者がスクロールなどを始めたら、その操作を優先してやめる。
 - 全文検索は VitePress の標準のローカル検索（MiniSearch）。日本語は `Intl.Segmenter` で語に分けて索引を作り、空白で区切った語を AND で検索する（`src/search/local-search-options.ts`）。
 - 地の文やインラインコードの `{{ }}` とタグに見える文字列は、`src/markdown/escape-vue-template-plugin.ts`（markdown-it のプラグイン）が文字として出す。VitePress は md から作った HTML を Vue のテンプレートとして扱うので、そのままでは `{{ orderId }}` が消え、`<OrderId>` でビルドが失敗するため。
 - 行の末尾の `{...}` は、書いたとおりの文字として出す（`src/markdown/attrs-options.ts` で、VitePress が既定で入れる markdown-it-attrs を使わない）。そのままでは `{...}` が直前の要素の HTML の属性になって文字が消え、`{1 + 1}` のように属性として成り立たないものではビルドが失敗するため。md で `{.class}` や `{#id}` を付ける書き方はできない。
