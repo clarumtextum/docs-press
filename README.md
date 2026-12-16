@@ -633,6 +633,7 @@ outline:
 - URL の `#` が指す見出しを開いたとき、上の図や画像が後から描画されて見出しが下に押し出されないよう、本文の高さが変わるたびに見出しへスクロールし直す（`.vitepress/theme/anchor-scroll/`）。利用者がスクロールなどを始めたら、その操作を優先してやめる。
 - 全文検索は VitePress の標準のローカル検索（MiniSearch）。日本語は `Intl.Segmenter` で語に分けて索引を作り、空白で区切った語を AND で検索する（`src/search/local-search-options.ts`）。
 - 地の文やインラインコードの `{{ }}` とタグに見える文字列は、`src/markdown/escape-vue-template-plugin.ts`（markdown-it のプラグイン）が文字として出す。VitePress は md から作った HTML を Vue のテンプレートとして扱うので、そのままでは `{{ orderId }}` が消え、`<OrderId>` でビルドが失敗するため。
+- 行の末尾の `{...}` は、書いたとおりの文字として出す（`src/markdown/attrs-options.ts` で、VitePress が既定で入れる markdown-it-attrs を使わない）。そのままでは `{...}` が直前の要素の HTML の属性になって文字が消え、`{1 + 1}` のように属性として成り立たないものではビルドが失敗するため。md で `{.class}` や `{#id}` を付ける書き方はできない。
 - 公開するフォルダの外のファイルへのリンクは、`src/markdown/source-file-link-plugin.ts`（markdown-it のプラグイン）が書き換える。外のファイルはサイトのページにならず、そのままでは VitePress がリンク切れとしてビルドを止めるため。URL を作るのに使う値（公開するフォルダ、リポジトリのルート、options の `git_service` から作った URL）は、build と dev が `.work/source-file-link.json` に書き、`.vitepress/config.ts` が読んでプラグインに渡す。
 - docs-press 自身の文書は `documents/` にある。README はシンボリックリンク（`documents/docs_press_readme.md`）で載せている。
 - 確認用のサンプルの md がある。`documents_directory` にフォルダを直接指定して build すると確かめられる。
@@ -644,7 +645,7 @@ outline:
   | `documents/samples/diagrams/` | Mermaid と D2 の描画、構文エラーの表示、図のないページで読み込まないこと |
   | `documents/samples/search/` | 日本語の検索。期待する結果は `expected-results.md`（`search/` を直接指定したときのもの） |
   | `documents/samples/source-file-link/` | 公開するフォルダの外のファイルへのリンクを、Bitbucket や GitHub でそのファイルを表示する URL に置き換えること。リンク先の 1 つは `samples/source-file-link/` にある |
-  | `documents/samples/vue-template/` | `{{ }}` やタグに見える文字列を、書いたとおりの文字として表示すること |
+  | `documents/samples/vue-template/` | `{{ }}`、行の末尾の `{...}`、タグに見える文字列を、書いたとおりの文字として表示すること |
 - 依存パッケージの版は `package.json` で固定し、`package-lock.json` を git 管理する。`package-lock.json` を変えると、次の実行でイメージが作り直される。
 
 ### テスト
@@ -668,7 +669,7 @@ outline:
 - `npm audit`：既知の脆弱性を、重要度（low〜critical）を問わず確かめる。結果は `npm-audit-check.ts` が判定し、例外のリスト（`npm-audit-allowlist.json`）にない指摘が 1 件でもあれば失敗する。
   - 新しい指摘が出たら、版を上げて直すか、影響がないことを確かめて例外のリストに入れる。例外には、advisory の ID（GHSA-xxxx-xxxx-xxxx）、パッケージ名、影響がない理由を書く。
   - 指摘されなくなった例外も失敗にする。版を上げて直ったら、例外のリストから消す。
-  - 今の例外は、vitepress 1.6.4 が依存する vite 5.4 系・esbuild の開発サーバーの問題と、vitepress-sidebar と開発用のツールが依存する glob・minimatch の問題（外部の入力を渡さず、signal も使わない）。vitepress や vitepress-sidebar の版を上げたら、消せるものがないか確かめる。
+  - 今の例外は、vitepress 1.6.4 が依存する vite 5.4 系・esbuild の開発サーバーの問題と、vitepress-sidebar と開発用のツールが依存する glob・minimatch の問題（外部の入力を渡さず、signal、絶対パスの ignore、minimatch.escape() も使わない）。vitepress や vitepress-sidebar の版を上げたら、消せるものがないか確かめる。
 - `npm-audit-check.ts` は Node の組み込みのモジュールだけで書いている。依存を検査する仕組み自体が、乗っ取られうる依存パッケージを持たないようにするため。
 - 依存パッケージの install script（`postinstall` など）は、`.npmrc` の `ignore-scripts=true` で実行しない。乗っ取られたパッケージの多くは、install script で悪意のあるコードを動かすため。
 
