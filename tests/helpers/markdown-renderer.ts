@@ -1,8 +1,9 @@
-// VitePress の markdown-it に、.vitepress/config.ts と同じプラグインを入れたもの。
+// VitePress の markdown-it に、.vitepress/config.ts と同じ attrs の設定とプラグインを入れたもの。
 // VitePress は markdown-it のインスタンスを 1 つだけ作って使い回すので、テストのファイルごとに 1 回だけ作る
 // （テストのファイルは別々のプロセスで実行される）。
 import { after } from 'node:test';
 import { type MarkdownRenderer, createMarkdownRenderer, disposeMdItInstance } from 'vitepress';
+import { ATTRS_OPTIONS } from '../../src/markdown/attrs-options.ts';
 import { diagramFencePlugin } from '../../src/markdown/diagram-fence-plugin.ts';
 import { escapeVueTemplatePlugin } from '../../src/markdown/escape-vue-template-plugin.ts';
 import { APP_DIRECTORY } from '../../src/work-directory/work-directories.ts';
@@ -30,6 +31,7 @@ export async function renderMarkdown(
  */
 function createRenderer(): Promise<MarkdownRenderer> {
   return createMarkdownRenderer(APP_DIRECTORY, {
+    attrs: ATTRS_OPTIONS,
     config: (markdown) => {
       markdown.use(diagramFencePlugin);
       markdown.use(escapeVueTemplatePlugin);
