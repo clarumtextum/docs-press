@@ -12,10 +12,28 @@
     "reason": "signal で中断した後も走査が続く問題で、signal を渡す呼び出しでだけ起きる。glob を使うのは vitepress-sidebar だけで、signal を渡していないので再現しない。vitepress-sidebar が glob 13 系に依存するため、修正版（14.0.2 以上）には上げられない"
   },
   {
+    "id": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+    "reason": "中かっこを多く含む ignore のパターンで CPU を消費させる問題。glob を使うのは vitepress-sidebar だけで、ignore に渡すのは vitepress-sidebar の中の固定の値と、docs-press が指定しない excludePattern（空の配列）なので、外部の入力が渡ることはない。vitepress-sidebar（1.41.0 まで）が glob 13 系に依存するため、修正版（14.0.6 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-c6wh-w8c3-cv3g",
+    "package": "glob",
+    "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+    "reason": "root や cwd のパスに中かっこがあると、絶対パスの ignore のパターンが効かなくなる問題。vitepress-sidebar が ignore に渡すのは相対のパターン（**/node_modules/** など）か空の配列で、絶対パスのパターンを渡さないので再現しない。vitepress-sidebar（1.41.0 まで）が glob 13 系に依存するため、修正版（14.0.6 以上）には上げられない"
+  },
+  {
     "id": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "title": "minimatch has potential denial of service via globparts amplification",
     "reason": "攻撃者が指定したパターンで CPU とメモリを消費させる問題。minimatch を使う glob、eslint、typescript-eslint に渡るパターンは、固定の値かこのリポジトリの設定で、外部の入力を渡さないので突かれることはない。これらが minimatch 10 系に依存するため、修正版（11.0.1 以上）には上げられない"
+  },
+  {
+    "id": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+    "reason": "minimatch.escape() の結果が、元の文字列と違うものに一致する問題で、escape() を呼ぶ場合にだけ起きる。minimatch を使う glob、eslint、typescript-eslint は escape() を呼ばない（glob は escape を再公開するだけで、それを使う vitepress-sidebar も呼ばない）ので再現しない。glob 13 系（vitepress-sidebar が依存）が minimatch 10 系に依存するため、修正版（11.0.8 以上）には上げられない"
   },
   {
     "id": "GHSA-rq7h-c2jc-7f22",
