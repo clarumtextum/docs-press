@@ -669,7 +669,7 @@ outline:
 - `npm audit`：既知の脆弱性を、重要度（low〜critical）を問わず確かめる。結果は `npm-audit-check.ts` が判定し、例外のリスト（`npm-audit-allowlist.json`）にない指摘が 1 件でもあれば失敗する。
   - 新しい指摘が出たら、版を上げて直すか、影響がないことを確かめて例外のリストに入れる。例外には、advisory の ID（GHSA-xxxx-xxxx-xxxx）、パッケージ名、影響がない理由を書く。
   - 指摘されなくなった例外も失敗にする。版を上げて直ったら、例外のリストから消す。
-  - 今の例外は、vitepress 1.6.4 が依存する vite 5.4 系・esbuild の開発サーバーの問題と、vitepress-sidebar と開発用のツールが依存する glob・minimatch の問題（外部の入力を渡さず、signal、絶対パスの ignore、minimatch.escape() も使わない）。vitepress や vitepress-sidebar の版を上げたら、消せるものがないか確かめる。
+  - 今の例外は、vitepress 1.6.4 が依存する vite 5.4 系・esbuild の開発サーバーの問題（仮想モジュールへのコードの注入（GHSA-p4f5-76q4-ffq7）は、`src/site/escape-virtual-module-ids-plugin.ts` で塞いだうえで例外にしている）と、vitepress-sidebar と開発用のツールが依存する glob・minimatch の問題（外部の入力を渡さず、signal、絶対パスの ignore、minimatch.escape() も使わない）。vitepress や vitepress-sidebar の版を上げたら、消せるものがないか確かめる。
 - `npm-audit-check.ts` は Node の組み込みのモジュールだけで書いている。依存を検査する仕組み自体が、乗っ取られうる依存パッケージを持たないようにするため。
 - 依存パッケージの install script（`postinstall` など）は、`.npmrc` の `ignore-scripts=true` で実行しない。乗っ取られたパッケージの多くは、install script で悪意のあるコードを動かすため。
 

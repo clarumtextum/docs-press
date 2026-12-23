@@ -12,6 +12,7 @@ import { LOCAL_SEARCH_OPTIONS } from '../src/search/local-search-options.ts';
 import { buildNavigation } from '../src/site/build-navigation.ts';
 import { readSiteSettings } from '../src/site/read-site-settings.ts';
 import { readSiteTitle } from '../src/site/read-site-title.ts';
+import { escapeVirtualModuleIdsPlugin } from '../src/site/escape-virtual-module-ids-plugin.ts';
 import { restrictServedFilesPlugin } from '../src/site/restrict-served-files-plugin.ts';
 import {
   WORK_DOCUMENTS_DIRECTORY,
@@ -45,8 +46,9 @@ export default defineConfig({
     },
   },
   vite: {
-    // dev で、開発サーバーが配信するファイルを、ページの表示に要るフォルダに限る（リポジトリの options の JSON や .git を配信しない）
-    plugins: [restrictServedFilesPlugin()],
+    // dev で、開発サーバーが配信するファイルを、ページの表示に要るフォルダに限る（リポジトリの options の JSON や .git を配信しない）。
+    // また、Vite 5.4 の仮想モジュールが URL から来た id をエスケープせずに埋め込む脆弱性（GHSA-p4f5-76q4-ffq7）を塞ぐ
+    plugins: [restrictServedFilesPlugin(), escapeVirtualModuleIdsPlugin()],
     resolve: {
       // D2.js のブラウザ向けの配布ファイル（.vitepress/theme/diagrams/d2-renderer.ts が ?url で読む）。
       // パッケージの exports はこのファイルを公開していないので、パッケージの場所から組み立てる

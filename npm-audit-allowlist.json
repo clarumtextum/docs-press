@@ -18,12 +18,6 @@
     "reason": "中かっこを多く含む ignore のパターンで CPU を消費させる問題。glob を使うのは vitepress-sidebar だけで、ignore に渡すのは vitepress-sidebar の中の固定の値と、docs-press が指定しない excludePattern（空の配列）なので、外部の入力が渡ることはない。vitepress-sidebar（1.41.0 まで）が glob 13 系に依存するため、修正版（14.0.6 以上）には上げられない"
   },
   {
-    "id": "GHSA-c6wh-w8c3-cv3g",
-    "package": "glob",
-    "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
-    "reason": "root や cwd のパスに中かっこがあると、絶対パスの ignore のパターンが効かなくなる問題。vitepress-sidebar が ignore に渡すのは相対のパターン（**/node_modules/** など）か空の配列で、絶対パスのパターンを渡さないので再現しない。vitepress-sidebar（1.41.0 まで）が glob 13 系に依存するため、修正版（14.0.6 以上）には上げられない"
-  },
-  {
     "id": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "title": "minimatch has potential denial of service via globparts amplification",
@@ -82,5 +76,11 @@
     "package": "vite",
     "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
     "reason": "Vite の開発サーバーに同梱された launch-editor の問題で、Windows でだけ起きる。開発サーバーは Linux のコンテナで動くので再現しない。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版には上げられない"
+  },
+  {
+    "id": "GHSA-p4f5-76q4-ffq7",
+    "package": "vite",
+    "title": "Vite: Network-exposed development server permits remote code execution",
+    "reason": "Vite の開発サーバーの仮想モジュール（__vite-browser-external と __vite-optional-peer-dep）が、URL から来た id をエスケープせずにコードへ埋め込む問題で、公開のビルドと preview では起きない。docs-press の dev は、コンテナの中で 0.0.0.0 で待ち受ける（手元へは 127.0.0.1 だけに公開）ので、同じ Docker のネットワークのコンテナや手元のプログラムからは届く。そのため、同じ仮想モジュールを id を JSON.stringify で文字列のリテラルにして返すプラグイン（src/site/escape-virtual-module-ids-plugin.ts）を Vite の resolve プラグインより先に入れ、注入されたコードが実行されないことを Vite の開発サーバーで確かめた（tests/site/escape-virtual-module-ids-plugin.test.ts）。vitepress 1.6.4 が vite 5.4 系に依存するため、修正版（6.4.6 以上）には上げられない"
   }
 ]
