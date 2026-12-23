@@ -4,12 +4,12 @@
 // VitePress の設定を読むときに作るので、それが変わったときは開発サーバーを作り直す。
 // サイトの設定（_settings.yaml）の誤りは、起動するときは build と同じく止める。起動した後に誤りになったときは、
 // エラーをログに出し、開発サーバーを作り直さずに前の状態のまま動かし続ける（直せば作り直す）。
-import { type FSWatcher, watch } from 'node:fs';
 import type { ViteDevServer } from 'vite';
 import { createServer } from 'vitepress';
 import { copyDocuments, syncDocumentPath } from '../documents/copy-documents.ts';
 import { copySiteSettings } from '../documents/copy-site-settings.ts';
 import { resolveDocumentsDirectory } from '../documents/resolve-documents-directory.ts';
+import { watchDocumentTree } from '../documents/watch-document-tree.ts';
 import { DocsPressError } from '../errors/docs-press-error.ts';
 import { createGitService } from '../git-service/git-service.ts';
 import { logError, logInfo } from '../log/log.ts';
@@ -98,7 +98,8 @@ function createDevServer(
 }
 
 /**
- * 公開するフォルダの変更を作業フォルダに反映し、サイトの構成（siteStructure）が変わったら onStructureChange を呼ぶ
+ * 公開するフォルダの変更を作業フォルダに反映し、サイトの構成（siteStructure）が変わったら onStructureChange を呼ぶ。
+ * シンボリックリンクの先の変更も反映する（watchDocumentTree）
  *
  * @param documentsDirectory 公開するフォルダの絶対パス
  * @param initialStructure 起動したときの siteStructure()
@@ -108,7 +109,7 @@ function watchDocuments(
   documentsDirectory: string,
   initialStructure: string,
   onStructureChange: () => Promise<void>,
-): FSWatcher
+): { close(): void }
 {
   const changedPaths = new Set<string>();
   let timer: NodeJS.Timeout | null = null;
@@ -134,11 +135,8 @@ function watchDocuments(
     }
   }
 
-  return watch(documentsDirectory, { recursive: true }, (_event, fileName) => {
-    if (fileName === null) {
-      return;
-    }
-    changedPaths.add(fileName);
+  return watchDocumentTree(documentsDirectory, (relativePath) => {
+    changedPaths.add(relativePath);
     if (timer !== null) {
       clearTimeout(timer);
     }
