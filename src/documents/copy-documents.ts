@@ -111,23 +111,51 @@ function isFollowableLink(
   if (!lstatSync(path).isSymbolicLink()) {
     return true;
   }
-  const displayPath = relative(process.cwd(), path);
+  const result = checkLink(path);
+  if ('reason' in result) {
+    logWarning(`${result.reason}: ${relative(process.cwd(), path)}`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * シンボリックリンクがたどってよいものなら、リンク先の実体のパスを返す。たどらないものなら null を返す（警告は出さない）。
+ * たどってよいかの決まりは、copyDocuments がコピーするかどうかと同じ。
+ *
+ * @param path シンボリックリンクのパス
+ */
+export function followableLinkTarget(
+  path: string,
+): string | null
+{
+  const result = checkLink(path);
+  return 'target' in result ? result.target : null;
+}
+
+/**
+ * シンボリックリンクをたどってよいかを確かめる。
+ *
+ * @param path シンボリックリンクのパス
+ * @returns たどってよいならリンク先の実体のパス、たどらないなら公開しない理由
+ */
+function checkLink(
+  path: string,
+): { target: string } | { reason: string }
+{
   let linkTarget: string;
   try {
     linkTarget = realpathSync(path);
   } catch {
-    logWarning(`シンボリックリンクのリンク先がないので、公開しません: ${displayPath}`);
-    return false;
+    return { reason: 'シンボリックリンクのリンク先がないので、公開しません' };
   }
   if (!isSameOrInside(linkTarget, realpathSync(process.cwd()))) {
-    logWarning(`リポジトリの外を指すシンボリックリンクは、公開しません: ${displayPath}`);
-    return false;
+    return { reason: 'リポジトリの外を指すシンボリックリンクは、公開しません' };
   }
   if (statSync(linkTarget).isDirectory() && isSameOrInside(realpathSync(dirname(path)), linkTarget)) {
-    logWarning(`自分自身か上の階層のフォルダを指すシンボリックリンクは、公開しません: ${displayPath}`);
-    return false;
+    return { reason: '自分自身か上の階層のフォルダを指すシンボリックリンクは、公開しません' };
   }
-  return true;
+  return { target: linkTarget };
 }
 
 /**
